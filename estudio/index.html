@@ -107,6 +107,14 @@ h1{font:800 clamp(34px,8vw,52px)/1 var(--display);color:var(--sea);margin:.12em 
 .fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
 .accents{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px}
 .accents button{border:1.5px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;width:36px;height:36px;font-size:17px;font-weight:700}
+.helpers{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.helpers button{border:1.5px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:10px;font-size:15px;font-weight:700}
+.helpers button:disabled,.nav button:disabled{opacity:.4;cursor:default}
+.hint{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--chip);font-size:16px;line-height:1.5}
+.hint b{display:block;font:700 22px var(--display);letter-spacing:.12em}
+.hint .hx{display:block;font-style:italic;margin-top:6px}
+.hint mark{background:none;color:var(--hibiscus);font-weight:600;font-style:normal}
+.fb small{display:block;font:500 13px var(--display);color:var(--muted);margin-top:4px}
 .score{font:700 14px var(--display);color:var(--muted);text-align:center;margin-top:10px}
 
 .empty{text-align:center;color:var(--muted);padding:40px 10px}
@@ -248,7 +256,7 @@ function renderChaps(){
 }
 
 // ---------- views ----------
-let idx = 0, deck = null, flipped = false, qdeck = null, qi = 0, score = [0,0], answered = false;
+let idx = 0, deck = null, flipped = false, qdeck = null, qi = 0, qres = {};
 const main = document.getElementById("main");
 
 function mark(key, val){ S.st[key] = val; save(); renderProgress(); renderChaps(); }
@@ -310,38 +318,71 @@ function viewList(){
 }
 
 function viewQuiz(){
-  if (!qdeck){ qdeck = shuffle(items("chapter")); qi = 0; score = [0,0]; }
+  if (!qdeck){ qdeck = shuffle(items("chapter")); qi = 0; qres = {}; }
   if (!qdeck.length){ main.innerHTML = `<div class="empty"><b>No hay preguntas</b>Try another filter.</div>`; return; }
+  const right = Object.values(qres).filter(r => r === "ok" || r === "hint").length, done = Object.keys(qres).length;
   if (qi >= qdeck.length){
-    main.innerHTML = `<div class="empty"><b>${score[0]} / ${score[1]} ✨</b>${score[0]===score[1] ? "¡Perfecto!" : "Missed words are waiting in Repaso."}<br><br><button class="pill" id="again">Otra prueba</button></div>`;
-    document.getElementById("again").onclick = () => { qdeck = null; viewQuiz(); }; return; }
-  const it = qdeck[qi]; answered = false;
+    main.innerHTML = `<div class="empty"><b>${right} / ${done} ✨</b>${right===done ? "¡Perfecto!" : "Missed words are waiting in Repaso."}<br><br><button class="pill" id="again">Otra prueba</button> <button class="pill" id="back2">← Anterior</button></div>`;
+    document.getElementById("again").onclick = () => { qdeck = null; viewQuiz(); };
+    document.getElementById("back2").onclick = () => { qi = qdeck.length - 1; viewQuiz(); }; return; }
+  const it = qdeck[qi];
   const toEs = S.dir === "en";  // EN → ES: see English, type Spanish
   const prompt = toEs ? it.en : it.es;
+  const target = toEs ? it.es.split(" / ")[0].replace(/\s*\(.*?\)/g,"").replace(/o\/-a$/,"o") : it.en.split(/[,;]| or /)[0].replace(/\s*\(.*?\)/g,"").trim();
+  let hints = 0;
   main.innerHTML = `<div class="q"><span class="type" style="position:static">${typeName[it.type]} · ${qi+1} / ${qdeck.length}</span>
     <div class="big" style="${toEs ? "color:var(--sea)" : ""}">${esc(prompt)}</div>
     ${toEs ? "" : `<button class="say" id="sayq" aria-label="Escuchar">🔊</button>`}
     <p class="tap" style="margin-top:6px">${toEs ? "Write it in Spanish" : "Write it in English"}</p>
+    <div class="hint" id="hint" hidden></div>
     <input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Tu respuesta">
     ${toEs ? `<div class="accents">${["á","é","í","ó","ú","ñ","¿","¡"].map(c=>`<button data-c="${c}">${c}</button>`).join("")}</div>` : ""}
-    <button class="go" id="go">Comprobar</button><div class="fb" id="fb"></div></div>
-    <div class="score">${score[0]} correct of ${score[1]}</div>`;
-  const inp = document.getElementById("ans"), fb = document.getElementById("fb"), go = document.getElementById("go");
-  inp.focus();
+    <button class="go" id="go">Comprobar</button>
+    <div class="helpers"><button id="hintB">💡 Pista</button><button id="idk">🤷🏾‍♀️ No sé</button></div>
+    <div class="fb" id="fb"></div></div>
+    <div class="nav"><button id="qprev" ${qi ? "" : "disabled"}>← Anterior</button><span class="score" style="margin:0">${right} correct of ${done}</span><button id="qskip">Saltar →</button></div>`;
+  const inp = document.getElementById("ans"), fb = document.getElementById("fb"), go = document.getElementById("go"), hint = document.getElementById("hint");
   main.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { inp.value += b.dataset.c; inp.focus(); });
   if (!toEs) document.getElementById("sayq").onclick = e => say(it.es, e);
+  document.getElementById("qprev").onclick = () => { qi = Math.max(0, qi-1); viewQuiz(); };
+  document.getElementById("qskip").onclick = () => { qi++; viewQuiz(); };
+  const reveal = (cls, html) => {
+    fb.className = "fb " + cls; fb.innerHTML = html; go.textContent = "Siguiente →";
+    document.getElementById("hintB").disabled = true; document.getElementById("idk").disabled = true; inp.readOnly = true;
+  };
+  const answerTxt = () => toEs ? esc(it.es) : esc(it.en);
+  const showDone = r => {
+    if (r === "ok") reveal("ok", "✅ ¡Correcto! " + answerTxt());
+    else if (r === "hint") reveal("ok", "✅ ¡Bien, con pista! " + answerTxt() + "<small>It stays in Repaso for a little more practice.</small>");
+    else if (r === "idk") reveal("no", "👉🏾 " + answerTxt() + "<small>Added to Repaso. You'll see it again.</small>");
+    else reveal("no", "❌ " + answerTxt() + "<small>Added to Repaso.</small>");
+  };
+  if (qres[qi]) showDone(qres[qi]); else inp.focus();
+  const finish = r => { qres[qi] = r; mark(it.key, r === "ok" ? "ok" : "miss"); showDone(r); if (toEs || r === "idk") say(it.es);
+    main.querySelector(".nav .score").textContent = Object.values(qres).filter(x => x === "ok" || x === "hint").length + " correct of " + Object.keys(qres).length; };
+  const blanks = (t, keep) => t.split("").map((c,i) => /\s|[¿?¡!.,'’]/.test(c) || keep(i, c) ? c : "_").join("");
+  document.getElementById("hintB").onclick = () => {
+    hints++; hint.hidden = false;
+    const lines = [];
+    // 1: first letter of each word + the number of letters
+    const art = (target.match(/^(el|la|los|las|to) /i) || [""])[0].length;  // keep "el / la / to" visible
+    lines.push(`<b>${esc(blanks(target, (i,c) => i < art || i === art || (i > art && target[i-1] === " ")))}</b>`);
+    // 2: the sentence from the book (answer blanked when you have to write the Spanish)
+    if (hints >= 2 && it.ex){ let ex = esc(it.ex); if (toEs) ex = highlight(it.ex, it.es).replace(/<mark>.*?<\/mark>/, "____"); else ex = highlight(it.ex, it.es); lines.push(`<span class="hx">En el libro: ${ex}</span>`); }
+    // 3: half the letters
+    if (hints >= 3 || (hints >= 2 && !it.ex)) lines[0] = `<b>${esc(blanks(target, (i,c) => i < art || i % 2 === 0 || target[i-1] === " "))}</b>`;
+    hint.innerHTML = lines.join("");
+    if (hints >= 3 || (hints >= 2 && !it.ex)) document.getElementById("hintB").disabled = true;
+    inp.focus();
+  };
+  document.getElementById("idk").onclick = () => finish("idk");
   const check = () => {
-    if (answered){ qi++; viewQuiz(); return; }
+    if (qres[qi]){ qi++; viewQuiz(); return; }
     const v = norm(inp.value); if (!v) return;
     let ok;
     if (toEs) ok = answers(it.es).has(v);
     else ok = it.en.split(/[,/;]| or /).map(x => norm(x.replace(/\(.*?\)/g,"").replace(/^to /,""))).some(x => x && (x === v.replace(/^to /,"") || (v.length > 3 && x.includes(v.replace(/^to /,"")))));
-    score[1]++; if (ok) score[0]++;
-    mark(it.key, ok ? "ok" : "miss");
-    fb.className = "fb " + (ok ? "ok" : "no");
-    fb.innerHTML = ok ? "✅ ¡Correcto! " + (toEs ? esc(it.es) : esc(it.en)) : "❌ " + esc(toEs ? it.es : it.en);
-    if (toEs) say(it.es);
-    answered = true; go.textContent = "Siguiente →";
+    finish(ok ? (hints ? "hint" : "ok") : "no");
   };
   go.onclick = check; inp.onkeydown = e => { if (e.key === "Enter") check(); };
 }
