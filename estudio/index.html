@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>La Herencia · Estudio</title>
+<meta name="description" content="Free study app for La Herencia, Libro 1: flashcards with audio, quizzes and a missed-words review for Spanish beginners.">
+<meta name="theme-color" content="#1f6f8b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Estudio">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;1,7..72,400&display=swap">
+<style>
+:root{
+  --paper:#fbfaf6; --card:#ffffff; --ink:#1d2b36; --muted:#5d6b73; --sea:#1f6f8b; --mango:#f2b632; --hibiscus:#e0563c; --leaf:#3f7d4e;
+  --line:#e4e0d4; --soft:#eef4f6; --chip:#fff4d6; --good:#3f7d4e; --bad:#c8462e;
+  --display:"Bricolage Grotesque",system-ui,sans-serif; --read:"Literata",Georgia,serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --paper:#14191d; --card:#1b2227; --ink:#ece8dc; --muted:#9aa6ad; --sea:#6cb8d4; --mango:#f2c04f; --hibiscus:#f07a62; --leaf:#7fbf8e;
+  --line:#2a3238; --soft:#1f2a30; --chip:#3a3220; --good:#7fbf8e; --bad:#f07a62; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --paper:#14191d; --card:#1b2227; --ink:#ece8dc; --muted:#9aa6ad; --sea:#6cb8d4; --mango:#f2c04f; --hibiscus:#f07a62; --leaf:#7fbf8e;
+  --line:#2a3238; --soft:#1f2a30; --chip:#3a3220; --good:#7fbf8e; --bad:#f07a62; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--paper);color:var(--ink);font-family:var(--read);font-size:18px;line-height:1.55;
+  padding:0 max(16px,env(safe-area-inset-left,0px)) 40px max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:640px;margin:0 auto}
+button{font-family:var(--display);cursor:pointer}
+:focus-visible{outline:3px solid var(--mango);outline-offset:3px;border-radius:6px}
+a{color:var(--sea)}
+
+header{padding:28px 0 8px}
+.eyebrow{font:700 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--hibiscus)}
+h1{font:800 clamp(34px,8vw,52px)/1 var(--display);color:var(--sea);margin:.12em 0 .15em;letter-spacing:-.01em}
+.lede{color:var(--muted);margin:0 0 6px;font-size:16px}
+
+/* progress */
+.prog{display:flex;align-items:center;gap:10px;margin:14px 0 4px;font:600 13px var(--display);color:var(--muted)}
+.bar{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--leaf),var(--mango));width:0;transition:width .4s}
+
+/* chapter chips */
+.label{font:700 12px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px}
+.chaps{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.chaps button{flex:0 0 auto;border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:7px 12px;text-align:left;min-width:92px}
+.chaps button b{display:block;font-size:12px;color:var(--muted);font-weight:700;letter-spacing:.06em}
+.chaps button span{font-size:14px;font-weight:600}
+.chaps button[aria-pressed="true"]{border-color:var(--sea);background:var(--sea);color:#fff}
+.chaps button[aria-pressed="true"] b{color:#fff;opacity:.85}
+.chaps button.locked{opacity:.5;cursor:not-allowed}
+.chaps button .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--leaf);margin-left:4px;vertical-align:middle}
+
+/* tabs */
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:18px 0 12px;background:var(--soft);padding:5px;border-radius:14px}
+.tabs button{border:0;background:transparent;color:var(--ink);font-weight:700;font-size:14px;padding:9px 4px;border-radius:10px}
+.tabs button[aria-pressed="true"]{background:var(--card);color:var(--sea);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.tabs .n[hidden]{display:none}
+.tabs .n{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--hibiscus);color:#fff;font-size:11px;margin-left:3px}
+
+.opts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.pill{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:5px 12px;font-size:13px;font-weight:600}
+.pill[aria-pressed="true"]{border-color:var(--sea);color:var(--sea);background:var(--soft)}
+.spacer{flex:1}
+
+/* flashcard */
+.stage{perspective:1200px}
+.card{position:relative;min-height:300px;transition:transform .5s;transform-style:preserve-3d;cursor:pointer}
+.card.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:var(--card);border:1.5px solid var(--line);
+  border-radius:20px;padding:22px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;box-shadow:0 10px 30px -18px rgba(0,0,0,.4)}
+.face.back{transform:rotateY(180deg);background:var(--chip)}
+.type{position:absolute;top:14px;left:16px;font:700 11px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--hibiscus)}
+.count{position:absolute;top:14px;right:16px;font:600 12px var(--display);color:var(--muted)}
+.big{font:800 clamp(28px,7.5vw,40px)/1.15 var(--display);margin:6px 0}
+.mid{font:600 22px/1.3 var(--display);color:var(--sea);margin:4px 0 10px}
+.ex{font-style:italic;font-size:16px;color:var(--ink);max-width:34ch;margin:6px 0 0}
+.ex mark{background:none;color:var(--hibiscus);font-weight:600;font-style:normal}
+.ex-label{font:700 11px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:12px}
+.tap{font:600 12px var(--display);color:var(--muted);margin-top:14px}
+.say{border:0;background:var(--soft);color:var(--sea);border-radius:99px;width:44px;height:44px;font-size:20px;margin-top:6px}
+.say.sm{width:34px;height:34px;font-size:15px;margin:0}
+.judge{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.judge button{border:0;border-radius:14px;padding:14px;font-size:16px;font-weight:800;color:#fff}
+.judge .no{background:var(--bad)} .judge .yes{background:var(--good)}
+.nav{display:flex;justify-content:space-between;margin-top:10px}
+.nav button{border:0;background:none;color:var(--muted);font-weight:700;font-size:14px;padding:6px}
+
+/* list */
+.row{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center;padding:11px 4px;border-bottom:1px solid var(--line)}
+.row .s{font:700 17px var(--display)}
+.row .e{font-size:16px;border-radius:8px;padding:2px 8px;cursor:pointer}
+.hide-en .row .e:not(.shown){background:var(--ink);color:transparent;user-select:none}
+.hide-es .row .s:not(.shown){background:var(--ink);color:transparent;border-radius:8px;cursor:pointer;user-select:none}
+.row .st{font-size:15px;width:22px;text-align:center}
+.sec{font:700 12px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--hibiscus);margin:18px 0 2px}
+
+/* quiz */
+.q{background:var(--card);border:1.5px solid var(--line);border-radius:20px;padding:22px 20px;text-align:center}
+.q input{width:100%;font:600 22px var(--display);padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);text-align:center;margin-top:12px}
+.q input:focus{border-color:var(--sea);outline:none}
+.q .go{margin-top:12px;width:100%;border:0;border-radius:14px;padding:13px;background:var(--sea);color:#fff;font-size:16px;font-weight:800}
+.fb{margin-top:12px;font:700 17px var(--display);min-height:1.4em}
+.fb.ok{color:var(--good)} .fb.no{color:var(--bad)}
+.accents{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.accents button{border:1.5px solid var(--line);background:var(--paper);color:var(--ink);border-radius:8px;width:36px;height:36px;font-size:17px;font-weight:700}
+.score{font:700 14px var(--display);color:var(--muted);text-align:center;margin-top:10px}
+
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+.empty b{display:block;font:800 22px var(--display);color:var(--ink);margin-bottom:6px}
+footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);font:500 14px var(--display);color:var(--muted);text-align:center}
+footer a{font-weight:700}
+.theme{position:absolute;top:16px;right:max(16px,env(safe-area-inset-right,0px));border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:5px 10px;font-size:14px}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<button class="theme" id="theme" aria-label="Cambiar tema">◐</button>
+<div class="wrap">
+<header>
+  <div class="eyebrow">La Herencia · Libro 1</div>
+  <h1>Estudio</h1>
+  <p class="lede">Flashcards, audio and quizzes for every chapter. Your progress saves on this device.</p>
+  <div class="prog"><span id="progTxt">0 / 0</span><div class="bar"><i id="progBar"></i></div><span id="progPct">0%</span></div>
+</header>
+
+<div class="label">Capítulo</div>
+<div class="chaps" id="chaps"></div>
+
+<div class="tabs" role="group" aria-label="Modo">
+  <button data-tab="cards" aria-pressed="true">Tarjetas</button>
+  <button data-tab="list" aria-pressed="false">Lista</button>
+  <button data-tab="quiz" aria-pressed="false">Prueba</button>
+  <button data-tab="review" aria-pressed="false">Repaso<span class="n" id="missN" hidden></span></button>
+</div>
+
+<div class="opts" id="opts">
+  <button class="pill" data-f="all" aria-pressed="true">Todo</button>
+  <button class="pill" data-f="word" aria-pressed="false">Palabras</button>
+  <button class="pill" data-f="verb" aria-pressed="false">Verbos</button>
+  <button class="pill" data-f="phrase" aria-pressed="false">Frases</button>
+  <span class="spacer"></span>
+  <button class="pill" id="dir" aria-pressed="false" title="Cambiar dirección">ES → EN</button>
+  <button class="pill" id="shuf" aria-pressed="false">🔀</button>
+</div>
+
+<main id="main"></main>
+
+<footer>
+  Study along with the <a href="https://youtube.com/@WordOfGeo">Word of Geo</a> videos ·
+  <a href="https://laherenciabook.com">Read Chapter 1 free</a> ·
+  <a href="https://www.amazon.com/dp/B0HT6B1VMD">Get the book</a>
+</footer>
+</div>
+
+<script>
+const DATA = [{"n": 1, "title": "La carta", "items": [{"es": "la taza", "en": "cup", "type": "word", "ex": "Estoy en mi cocina con una taza de café frío."}, {"es": "el prometido", "en": "fiancé", "type": "word", "ex": "Robert era mi prometido."}, {"es": "la boda", "en": "wedding", "type": "word", "ex": "La boda era en junio, pero ya no hay boda."}, {"es": "el suéter", "en": "sweater", "type": "word", "ex": "Todavía llevo su suéter viejo en las mañanas frías."}, {"es": "la moda", "en": "fashion", "type": "word", "ex": "Trabajé muchos años en la moda: ropa, estilo, diseño."}, {"es": "el diseño", "en": "design", "type": "word", "ex": "Trabajé muchos años en la moda: ropa, estilo, diseño."}, {"es": "silencioso/-a", "en": "quiet, silent", "type": "word", "ex": "Ahora, sin Robert, mi casa está muy silenciosa."}, {"es": "el cartero", "en": "mail carrier", "type": "word", "ex": "El cartero llega."}, {"es": "el sello", "en": "stamp", "type": "word", "ex": "Trae una carta grande con muchos sellos de colores."}, {"es": "el sobre", "en": "envelope", "type": "word", "ex": "Abro el sobre."}, {"es": "el abogado / la abogada", "en": "lawyer", "type": "word", "ex": "Dentro hay una carta de un abogado."}, {"es": "el heredero / la heredera", "en": "heir", "type": "word", "ex": "Usted es su única heredera."}, {"es": "el terreno", "en": "plot of land", "type": "word", "ex": "Doña Carmen le deja una casa y un terreno en Utuado."}, {"es": "las gafas", "en": "glasses", "type": "word", "ex": "Con gafas, tampoco entiendo nada."}, {"es": "raro/-a", "en": "strange", "type": "word", "ex": ""}, {"es": "tranquilo/-a", "en": "calm", "type": "word", "ex": "Pongo música otra vez, una canción vieja de Celia Cruz, para estar tranquila."}, {"es": "dejar de hablarse", "en": "to stop speaking to each other", "type": "word", "ex": ""}, {"es": "la herencia", "en": "inheritance", "type": "word", "ex": "Es tu herencia."}, {"es": "No tengo ganas de nada.", "en": "I don’t feel like doing anything.", "type": "phrase", "ex": "No tengo ganas de nada."}, {"es": "Algo no está bien.", "en": "Something isn’t right.", "type": "phrase", "ex": "Algo no está bien."}, {"es": "No entiendo nada.", "en": "I don’t understand anything.", "type": "phrase", "ex": ""}, {"es": "ayudar", "en": "to help", "type": "verb", "ex": "La música siempre me ayuda a pensar."}, {"es": "buscar", "en": "to look for", "type": "verb", "ex": "Después busco mis gafas y leo otra vez."}, {"es": "conocer", "en": "to know (a person)", "type": "verb", "ex": "¿Quién deja una casa a una mujer que no conoce?"}, {"es": "contar", "en": "to tell", "type": "verb", "ex": ""}, {"es": "decidir", "en": "to decide", "type": "verb", "ex": "Decido algo importante: voy a ir a Puerto Rico."}, {"es": "dormir", "en": "to sleep", "type": "verb", "ex": "Esa noche no puedo dormir."}, {"es": "leer", "en": "to read", "type": "verb", "ex": "Leo la carta tres veces."}, {"es": "llamar", "en": "to call", "type": "verb", "ex": "Llamo a mi madre por teléfono."}, {"es": "llevar", "en": "to wear, to carry", "type": "verb", "ex": "Todavía llevo su suéter viejo en las mañanas frías."}, {"es": "pensar", "en": "to think", "type": "verb", "ex": "La música siempre me ayuda a pensar."}, {"es": "poner", "en": "to put, to play (music)", "type": "verb", "ex": ""}, {"es": "regresar", "en": "to return", "type": "verb", "ex": ""}]}, {"n": 2, "title": "La llegada", "items": []}, {"n": 3, "title": "El cuaderno", "items": []}, {"n": 4, "title": "La visita", "items": []}, {"n": 5, "title": "La llamada", "items": []}, {"n": 6, "title": "El pueblo", "items": []}, {"n": 7, "title": "La lluvia", "items": []}, {"n": 8, "title": "La guitarra", "items": []}, {"n": 9, "title": "El papel", "items": []}, {"n": 10, "title": "La fiesta", "items": []}, {"n": 11, "title": "El baúl", "items": []}, {"n": 12, "title": "La carta de México", "items": []}];
+const UNLOCKED = [1];   // chapters released so far (they flow with the videos)
+const ALL = new URLSearchParams(location.search).has("todo");  // ?todo = preview every chapter
+const open = n => ALL || UNLOCKED.includes(n);
+
+// ---------- storage (safe) ----------
+const KEY = "herencia-estudio-v1";
+let S = {st:{}, ch:1, tab:"cards", f:"all", dir:"es", shuf:false};
+try { Object.assign(S, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch(e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
+if (!open(S.ch)) S.ch = UNLOCKED[0] || 1;
+
+const id = (c,i) => c.n + ":" + i.es;
+const typeName = {word:"Palabra", verb:"Verbo", phrase:"Frase"};
+
+// ---------- speech ----------
+let voice = null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices().filter(v => /^es/i.test(v.lang));
+  const pref = ["es-PR","es-US","es-MX","es-419","es-CO","es-ES"];
+  for (const p of pref){ const v = vs.find(v => v.lang.replace("_","-").toLowerCase() === p.toLowerCase()); if (v) return v; }
+  return vs[0] || null;
+}
+if ("speechSynthesis" in window){ voice = pickVoice(); speechSynthesis.onvoiceschanged = () => voice = pickVoice(); }
+function say(t, ev){
+  if (ev) ev.stopPropagation();
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t.replace(/\/-a\b/g,"").replace(/\s*\(.*?\)/g,""));
+  u.lang = voice ? voice.lang : "es-US"; if (voice) u.voice = voice; u.rate = 0.85;
+  speechSynthesis.speak(u);
+}
+
+// ---------- helpers ----------
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[¿?¡!.,;:"“”«»]/g,"").replace(/\s+/g," ").trim();
+function answers(es){
+  // "el abogado / la abogada" -> both; "raro/-a" -> raro, rara; articles optional; "(...)" optional
+  const out = new Set();
+  es.replace(/\(.*?\)/g,"").split(" / ").forEach(p => {
+    p = p.trim(); const m = p.match(/^(.*?)o\/-a$/);
+    const forms = m ? [m[1]+"o", m[1]+"a"] : [p.replace(/\/-a$/,"")];
+    forms.forEach(f => { out.add(norm(f)); out.add(norm(f.replace(/^(el|la|los|las)\s+/i,""))); });
+  });
+  return out;
+}
+function highlight(ex, es){
+  let w = es.split(" / ")[0].replace(/\(.*?\)/g,"").replace(/^(el|la|los|las)\s+/i,"").replace(/o?\/-a$/,"").trim();
+  if (!w) return esc(ex);
+  let stem = w.split(" ")[0];
+  if (/(ar|er|ir)(se)?$/.test(stem) && !/\s/.test(w)) stem = stem.replace(/(ar|er|ir)(se)?$/,"");
+  else if (stem.length > 4) stem = stem.slice(0,-1);
+  const re = new RegExp("(^|[^\\p{L}])(" + stem.replace(/[.*+?^${}()|[\]\\]/g,"\\$&") + "\\p{L}*)", "iu");
+  return esc(ex).replace(re, (m,a,b) => a + "<mark>" + b + "</mark>");
+}
+function shuffle(a){ a = a.slice(); for (let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function items(scope){
+  let list = [];
+  const chs = scope === "review" ? DATA.filter(c => open(c.n)) : DATA.filter(c => c.n === S.ch);
+  chs.forEach(c => c.items.forEach(i => list.push({...i, ch:c.n, key:id(c,i)})));
+  if (scope === "review") list = list.filter(i => S.st[i.key] === "miss");
+  if (S.f !== "all") list = list.filter(i => i.type === S.f);
+  return list;
+}
+
+// ---------- header bits ----------
+function renderProgress(){
+  let tot=0, known=0, miss=0;
+  DATA.filter(c => open(c.n)).forEach(c => c.items.forEach(i => { tot++; const s=S.st[id(c,i)]; if (s==="ok") known++; if (s==="miss") miss++; }));
+  document.getElementById("progTxt").textContent = known + " / " + tot + " aprendidas";
+  const pct = tot ? Math.round(known/tot*100) : 0;
+  document.getElementById("progBar").style.width = pct + "%";
+  document.getElementById("progPct").textContent = pct + "%";
+  const n = document.getElementById("missN"); n.hidden = !miss; n.textContent = miss;
+}
+function renderChaps(){
+  const el = document.getElementById("chaps"); el.innerHTML = "";
+  DATA.forEach(c => {
+    const b = document.createElement("button");
+    const lk = !open(c.n);
+    const done = c.items.every(i => S.st[id(c,i)] === "ok");
+    b.innerHTML = `<b>${lk ? "🔒 " : ""}CAP. ${c.n}${done && !lk ? '<span class="dot"></span>' : ""}</b><span>${esc(c.title)}</span>`;
+    b.setAttribute("aria-pressed", c.n === S.ch && S.tab !== "review");
+    if (lk){ b.classList.add("locked"); b.title = "Coming soon, with the next video"; b.disabled = true; }
+    else b.onclick = () => { S.ch = c.n; if (S.tab === "review") S.tab = "cards"; idx = 0; deck = null; save(); render(); };
+    el.appendChild(b);
+  });
+}
+
+// ---------- views ----------
+let idx = 0, deck = null, flipped = false, qdeck = null, qi = 0, score = [0,0], answered = false;
+const main = document.getElementById("main");
+
+function mark(key, val){ S.st[key] = val; save(); renderProgress(); renderChaps(); }
+
+function viewCards(scope){
+  if (!deck) deck = S.shuf ? shuffle(items(scope)) : items(scope);
+  if (!deck.length){ main.innerHTML = scope === "review"
+      ? `<div class="empty"><b>¡Nada que repasar! 🎉</b>Words you mark “Otra vez” land here.</div>`
+      : `<div class="empty"><b>No hay tarjetas</b>Try another filter.</div>`; return; }
+  if (idx >= deck.length){ main.innerHTML = `<div class="empty"><b>¡Terminaste! 🎉</b>${deck.length} tarjetas.<br><br><button class="pill" id="again">Otra vez desde el principio</button></div>`;
+    document.getElementById("again").onclick = () => { idx = 0; deck = null; render(); }; return; }
+  const it = deck[idx]; flipped = false;
+  const esFace = `<div class="big">${esc(it.es)}</div><button class="say" aria-label="Escuchar">🔊</button>`;
+  const enFace = `<div class="big" style="color:var(--sea)">${esc(it.en)}</div>`;
+  const ex = it.ex ? `<div class="ex-label">En el libro</div><p class="ex">${highlight(it.ex, it.es)}</p>` : "";
+  const front = S.dir === "es" ? esFace : enFace;
+  const back = S.dir === "es"
+    ? `<div class="mid">${esc(it.en)}</div><div class="big" style="font-size:24px">${esc(it.es)}</div>${ex}`
+    : `<div class="big">${esc(it.es)}</div><button class="say" aria-label="Escuchar">🔊</button>${ex}`;
+  const st = S.st[it.key] === "ok" ? " · ✅" : S.st[it.key] === "miss" ? " · ❌" : "";
+  main.innerHTML = `<div class="stage"><div class="card" id="card" tabindex="0" role="button" aria-label="Voltear tarjeta">
+      <div class="face front"><span class="type">${typeName[it.type]}${scope==="review"?" · Cap. "+it.ch:""}</span><span class="count">${idx+1} / ${deck.length}${st}</span>${front}<div class="tap">Toca para voltear</div></div>
+      <div class="face back"><span class="type">${typeName[it.type]}</span><span class="count">${idx+1} / ${deck.length}</span>${back}</div>
+    </div></div>
+    <div class="judge"><button class="no">❌ Otra vez</button><button class="yes">✅ Lo sé</button></div>
+    <div class="nav"><button id="prev">← Anterior</button><button id="skip">Saltar →</button></div>`;
+  const card = document.getElementById("card");
+  const flip = () => { flipped = !flipped; card.classList.toggle("flip", flipped); };
+  card.onclick = flip; card.onkeydown = e => { if (e.key === " " || e.key === "Enter"){ e.preventDefault(); flip(); } };
+  main.querySelectorAll(".say").forEach(b => b.onclick = e => say(it.ex && flipped && S.dir==="es" ? it.es : it.es, e));
+  main.querySelector(".no").onclick = () => { mark(it.key, "miss"); idx++; viewCards(scope); };
+  main.querySelector(".yes").onclick = () => { mark(it.key, "ok"); if (scope === "review"){ deck.splice(idx,1); } else idx++; viewCards(scope); };
+  document.getElementById("prev").onclick = () => { idx = Math.max(0, idx-1); viewCards(scope); };
+  document.getElementById("skip").onclick = () => { idx++; viewCards(scope); };
+  if (S.dir === "es") setTimeout(() => {}, 0);
+}
+
+function viewList(){
+  const list = items("chapter");
+  const cls = S.dir === "es" ? "hide-en" : "hide-es";
+  let html = `<p class="tap" style="text-align:left;margin:0 0 6px">Tap a dark box to reveal it. Tap ✅/❌ to mark.</p><div class="${cls}">`;
+  ["word","verb","phrase"].forEach(t => {
+    const sub = list.filter(i => i.type === t); if (!sub.length) return;
+    html += `<div class="sec">${{word:"Palabras",verb:"Verbos",phrase:"Frases"}[t]}</div>`;
+    sub.forEach((i,k) => {
+      const s = S.st[i.key]; const icon = s==="ok" ? "✅" : s==="miss" ? "❌" : "○";
+      html += `<div class="row"><div><span class="s">${esc(i.es)}</span> <button class="say sm" data-say="${esc(i.es)}" aria-label="Escuchar">🔊</button></div>
+        <div class="e">${esc(i.en)}</div><button class="st pill" data-k="${esc(i.key)}" aria-label="Marcar">${icon}</button></div>`;
+    });
+  });
+  main.innerHTML = html + "</div>";
+  main.querySelectorAll(".row .e, .row .s").forEach(el => el.onclick = () => el.classList.toggle("shown"));
+  main.querySelectorAll("[data-say]").forEach(b => b.onclick = e => say(b.dataset.say, e));
+  main.querySelectorAll("[data-k]").forEach(b => b.onclick = () => {
+    const k = b.dataset.k, s = S.st[k]; const next = s === undefined ? "ok" : s === "ok" ? "miss" : undefined;
+    if (next) mark(k, next); else { delete S.st[k]; save(); renderProgress(); renderChaps(); }
+    b.textContent = next === "ok" ? "✅" : next === "miss" ? "❌" : "○";
+  });
+}
+
+function viewQuiz(){
+  if (!qdeck){ qdeck = shuffle(items("chapter")); qi = 0; score = [0,0]; }
+  if (!qdeck.length){ main.innerHTML = `<div class="empty"><b>No hay preguntas</b>Try another filter.</div>`; return; }
+  if (qi >= qdeck.length){
+    main.innerHTML = `<div class="empty"><b>${score[0]} / ${score[1]} ✨</b>${score[0]===score[1] ? "¡Perfecto!" : "Missed words are waiting in Repaso."}<br><br><button class="pill" id="again">Otra prueba</button></div>`;
+    document.getElementById("again").onclick = () => { qdeck = null; viewQuiz(); }; return; }
+  const it = qdeck[qi]; answered = false;
+  const toEs = S.dir === "en";  // EN → ES: see English, type Spanish
+  const prompt = toEs ? it.en : it.es;
+  main.innerHTML = `<div class="q"><span class="type" style="position:static">${typeName[it.type]} · ${qi+1} / ${qdeck.length}</span>
+    <div class="big" style="${toEs ? "color:var(--sea)" : ""}">${esc(prompt)}</div>
+    ${toEs ? "" : `<button class="say" id="sayq" aria-label="Escuchar">🔊</button>`}
+    <p class="tap" style="margin-top:6px">${toEs ? "Write it in Spanish" : "Write it in English"}</p>
+    <input id="ans" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Tu respuesta">
+    ${toEs ? `<div class="accents">${["á","é","í","ó","ú","ñ","¿","¡"].map(c=>`<button data-c="${c}">${c}</button>`).join("")}</div>` : ""}
+    <button class="go" id="go">Comprobar</button><div class="fb" id="fb"></div></div>
+    <div class="score">${score[0]} correct of ${score[1]}</div>`;
+  const inp = document.getElementById("ans"), fb = document.getElementById("fb"), go = document.getElementById("go");
+  inp.focus();
+  main.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { inp.value += b.dataset.c; inp.focus(); });
+  if (!toEs) document.getElementById("sayq").onclick = e => say(it.es, e);
+  const check = () => {
+    if (answered){ qi++; viewQuiz(); return; }
+    const v = norm(inp.value); if (!v) return;
+    let ok;
+    if (toEs) ok = answers(it.es).has(v);
+    else ok = it.en.split(/[,/;]| or /).map(x => norm(x.replace(/\(.*?\)/g,"").replace(/^to /,""))).some(x => x && (x === v.replace(/^to /,"") || (v.length > 3 && x.includes(v.replace(/^to /,"")))));
+    score[1]++; if (ok) score[0]++;
+    mark(it.key, ok ? "ok" : "miss");
+    fb.className = "fb " + (ok ? "ok" : "no");
+    fb.innerHTML = ok ? "✅ ¡Correcto! " + (toEs ? esc(it.es) : esc(it.en)) : "❌ " + esc(toEs ? it.es : it.en);
+    if (toEs) say(it.es);
+    answered = true; go.textContent = "Siguiente →";
+  };
+  go.onclick = check; inp.onkeydown = e => { if (e.key === "Enter") check(); };
+}
+
+function render(){
+  document.querySelectorAll(".tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.tab === S.tab));
+  document.querySelectorAll("[data-f]").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === S.f));
+  document.getElementById("dir").textContent = S.dir === "es" ? "ES → EN" : "EN → ES";
+  document.getElementById("shuf").setAttribute("aria-pressed", S.shuf);
+  document.getElementById("shuf").style.display = S.tab === "list" ? "none" : "";
+  renderChaps(); renderProgress();
+  if (S.tab === "cards") viewCards("chapter");
+  else if (S.tab === "list") viewList();
+  else if (S.tab === "quiz") viewQuiz();
+  else viewCards("review");
+}
+const reset = () => { idx = 0; deck = null; qdeck = null; };
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; reset(); save(); render(); });
+document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { S.f = b.dataset.f; reset(); save(); render(); });
+document.getElementById("dir").onclick = () => { S.dir = S.dir === "es" ? "en" : "es"; reset(); save(); render(); };
+document.getElementById("shuf").onclick = () => { S.shuf = !S.shuf; reset(); save(); render(); };
+document.getElementById("theme").onclick = () => {
+  const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  r.dataset.theme = dark ? "light" : "dark"; try { localStorage.setItem(KEY+"-theme", r.dataset.theme); } catch(e) {}
+};
+try { const t = localStorage.getItem(KEY+"-theme"); if (t) document.documentElement.dataset.theme = t; } catch(e) {}
+render();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
