@@ -162,7 +162,7 @@ footer{font:500 13px var(--display);color:var(--muted);text-align:center;padding
 // Each item: es, en, optional kind ("dlg" dialogue, "letter", "img").
 // Glossary words are written [[word|meaning]].
 // Paste the real links here on launch day. Empty = button shows as "coming soon".
-const LINKS={amazon:"", direct:""};
+const LINKS={amazon:"https://www.amazon.com/dp/B0HT6B1VMD", direct:""};
 for(const [k,id] of [["amazon","buy-amazon"],["direct","buy-direct"]]){
   const a=document.getElementById(id);
   if(LINKS[k]) a.href=LINKS[k]; else {a.setAttribute("aria-disabled","true");a.removeAttribute("href")}
