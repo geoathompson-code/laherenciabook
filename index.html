@@ -36,8 +36,9 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(44px,9vw,76px);lin
 .meta{display:flex;flex-wrap:wrap;gap:8px}
 .tag{font-family:var(--display);font-size:13px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid var(--line);color:var(--ink)}
 .tag.level{background:var(--leaf);border-color:var(--leaf);color:var(--paper)}
-.cover{width:100%;border-radius:6px;box-shadow:0 14px 34px -14px rgba(0,0,0,.45);transform:rotate(1.5deg)}
-@media (max-width:620px){header.hero{grid-template-columns:1fr;padding-top:24px}.cover{max-width:200px;order:-1}}
+.cover-link{display:block}.cover-link:hover .cover{transform:rotate(0deg) scale(1.02)}
+.cover{transition:transform .2s;width:100%;border-radius:6px;box-shadow:0 14px 34px -14px rgba(0,0,0,.45);transform:rotate(1.5deg)}
+@media (max-width:620px){header.hero{grid-template-columns:1fr;padding-top:24px}.cover-link{max-width:200px;order:-1}}
 
 /* Sticky language bar */
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bar);backdrop-filter:blur(8px);
@@ -106,7 +107,7 @@ footer{font:500 13px var(--display);color:var(--muted);text-align:center;padding
       <p class="lede">Elena inherits a farm in Puerto Rico from an aunt she never met. She speaks almost no Spanish. You learn with her.</p>
       <div class="meta"><span class="tag level">Level A1</span><span class="tag">Capítulo 1 gratis</span><span class="tag">Latin American Spanish</span></div>
     </div>
-    <img class="cover" src="art/cover.jpg" alt="Book cover: Elena holds a key and a notebook beside Rafael on a Puerto Rican farm">
+    <a class="cover-link" href="https://www.amazon.com/dp/B0HT6B1VMD" target="_blank" rel="noopener" title="Buy La Herencia on Amazon"><img class="cover" src="art/cover.jpg" alt="Book cover: Elena holds a key and a notebook beside Rafael on a Puerto Rican farm. Buy on Amazon"></a>
   </header>
 </div>
 
