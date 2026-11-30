@@ -49,6 +49,9 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(44px,9vw,76px);lin
 .seg button{font:600 14px var(--display);border:0;background:transparent;color:var(--sea);padding:7px 14px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--sea);color:var(--paper)}
 .hint{font:500 13px var(--display);color:var(--muted)}
+.pl-btn{font:700 14px var(--display);background:var(--hibiscus);color:#fff;padding:8px 16px;border-radius:999px;text-decoration:none;white-space:nowrap}
+.pl-btn:hover{filter:brightness(1.08)}
+.hero-ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 
 /* Chapter */
 .chap{padding-block:36px 8px}
@@ -106,6 +109,7 @@ footer{font:500 13px var(--display);color:var(--muted);text-align:center;padding
       <h1>La Herencia</h1>
       <p class="lede">Elena inherits a farm in Puerto Rico from an aunt she never met. She speaks almost no Spanish. You learn with her.</p>
       <div class="meta"><span class="tag level">Level A1</span><span class="tag">Capítulo 1 gratis</span><span class="tag">Latin American Spanish</span></div>
+      <div class="hero-ctas"><a class="cta" href="playlist.html">🎵 Listen to the book's playlist</a><a class="cta alt" href="https://www.amazon.com/dp/B0HT6B1VMD" target="_blank" rel="noopener">Buy on Amazon</a></div>
     </div>
     <a class="cover-link" href="https://www.amazon.com/dp/B0HT6B1VMD" target="_blank" rel="noopener" title="Buy La Herencia on Amazon"><img class="cover" src="art/cover.jpg" alt="Book cover: Elena holds a key and a notebook beside Rafael on a Puerto Rican farm. Buy on Amazon"></a>
   </header>
@@ -119,6 +123,7 @@ footer{font:500 13px var(--display);color:var(--muted);text-align:center;padding
       <button id="m-en" type="button" data-mode="en" aria-pressed="false">English</button>
     </div>
     <span class="hint" id="hint">Tap <b>Translate</b> under any paragraph. Hover dotted words.</span>
+    <a class="pl-btn" href="playlist.html">🎵 Playlist</a>
   </div>
 </div>
 
